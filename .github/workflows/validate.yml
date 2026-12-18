@@ -1,7 +1,10 @@
 name: Validate
 
+# A push to a feature branch runs nothing: its pull request tests it, once. main and every tag still run.
 on:
   push:
+    branches: [main]
+    tags: ["v*"]
   pull_request:
   schedule:
     - cron: "0 4 * * 1"
@@ -10,6 +13,12 @@ on:
 # Actions are pinned to a commit, not a tag. A tag can be moved to other code; a commit cannot.
 permissions:
   contents: read
+
+# Only the newest commit of a branch or pull request is worth testing: a new push cancels the older run of
+# the same ref. Tags, scheduled runs and runs by hand are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')) }}
 
 jobs:
   hacs:
